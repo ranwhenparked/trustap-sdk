@@ -576,8 +576,12 @@ paths:
                       fees:
                         buyer: 661
                         buyer_client: 0
+                        buyer_service: 640
+                        extra_processing: 6
+                        postage_processing: 15
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                       postage_bearer: buyer
                     seller:
                       id: 8e5cbedc-e57b-42e5-a3bd-2f9ced81a2d0
@@ -676,8 +680,12 @@ paths:
                       fees:
                         buyer: 661
                         buyer_client: 0
+                        buyer_service: 640
+                        extra_processing: 6
+                        postage_processing: 15
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                       postage_bearer: buyer
                     seller:
                       id: 8e5cbedc-e57b-42e5-a3bd-2f9ced81a2d0
@@ -774,8 +782,12 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 8e5cbedc-e57b-42e5-a3bd-2f9ced81a2d0
                       is_guest: false
@@ -875,9 +887,13 @@ paths:
                       fees:
                         buyer: 640
                         buyer_client: 0
+                        buyer_service: 640
+                        extra_processing: 0
                         international_payment: 310
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 1-3f546125-2ec2-4b14-87f6-54a14ae73e98
                       is_guest: true
@@ -1037,8 +1053,12 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 1-22ad0309-d966-440c-8296-9989ff65eebf
                       is_guest: true
@@ -1159,9 +1179,13 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
                         international_payment: 316
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 9c11d028-252b-4124-bd85-21a650f6a793
                       is_guest: false
@@ -1270,9 +1294,13 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
                         international_payment: 316
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 1-22ad0309-d966-440c-8296-9989ff65eebf
                       is_guest: true
@@ -1316,7 +1344,7 @@ paths:
     post:
       deprecated: true
       description: |
-        This endpoint is deprecated. 
+        This endpoint is deprecated.
         Use `POST /transactions/{transaction_id}/confirm_delivery` instead.
       operationId: v2_transactions.confirmHandoverForTransaction
       parameters:
@@ -1383,8 +1411,12 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 8e5cbedc-e57b-42e5-a3bd-2f9ced81a2d0
                       is_guest: false
@@ -1450,6 +1482,7 @@ paths:
 
             `code` can be one of the following:
 
+
               * `duplicate_ref_id`: More than one item in the request has the same `ref_id`.
               * `items_already_added`: Items have already been added to this transaction.
               * `already_cancelled`: The transaction was cancelled before it was paid.
@@ -1512,6 +1545,7 @@ paths:
             Conflict
 
             `code` can be one of the following:
+
 
               * `item_description_mismatch`: An item with `ref_id` already exists with a different description.
               * `item_tax_code_mismatch`: An item with `ref_id` already exists with a different tax_code.
@@ -1597,8 +1631,12 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 8e5cbedc-e57b-42e5-a3bd-2f9ced81a2d0
                       is_guest: false
@@ -1635,9 +1673,15 @@ paths:
   /v2/transactions/{transaction_id}/submit_complaint:
     post:
       description: |
-        A complaint is submitted for problems with transactions after the order
-        has been shipped or handover has been confirmed. Before that an order
-        issue should be submitted instead.
+        A complaint can be submitted by the buyer at any point after the payment
+        has been accepted and before the complaint period ends.
+        An `item_not_received` complaint submitted before handover or delivery
+        has been confirmed is recorded as the `delivery_complaint` of the
+        transaction. All other complaints are recorded as the `complaint` of
+        the transaction.
+        Note that submitting an `item_not_as_described` complaint implies that
+        the buyer has received the item, so handover or delivery is confirmed
+        as part of the complaint if it hasn't been already.
       operationId: v2_transactions.submitComplaintForTransaction
       parameters:
         - description: >-
@@ -1661,6 +1705,7 @@ paths:
                 category:
                   $ref: '#/components/schemas/v2_transactions.ComplaintCategory'
                 description:
+                  minLength: 1
                   type: string
               required:
                 - description
@@ -1725,9 +1770,13 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
                         international_payment: 316
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 1-22ad0309-d966-440c-8296-9989ff65eebf
                       is_guest: true
@@ -1747,7 +1796,6 @@ paths:
                       - already_complained
                       - funds_already_released
                       - complaint_period_expired
-                      - handover_or_delivery_required
                     type: string
                   message:
                     type: string
@@ -1768,10 +1816,10 @@ paths:
           skip_offline_scope_check: true
   /v2/transactions/{transaction_id}/submit_order_issue:
     post:
+      deprecated: true
       description: |
-        An order issue is submitted for problems with transactions after payment
-        confirmation and before the order has been shipped or handover has been
-        confirmed. After that a complaint should be submitted instead.
+        This endpoint is deprecated.
+        Use `POST /transactions/{transaction_id}/submit_complaint` instead.
       operationId: v2_transactions.submitOrderIssueForTransaction
       parameters:
         - description: >-
@@ -1821,6 +1869,7 @@ paths:
                     events:
                       by_key:
                         created: '2026-07-31T18:38:12Z'
+                        delivery_complaint_submitted: '2026-07-31T18:42:20Z'
                         joined: '2026-07-31T18:38:12Z'
                         order_issue_submitted: '2026-07-31T18:42:20Z'
                         paid: '2026-07-31T18:39:02Z'
@@ -1854,8 +1903,12 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 8e5cbedc-e57b-42e5-a3bd-2f9ced81a2d0
                       is_guest: false
@@ -1872,7 +1925,7 @@ paths:
                       - payment_not_accepted
                       - handover_already_confirmed
                       - item_already_delivered
-                      - order_issue_already_submitted
+                      - already_complained
                     type: string
                   message:
                     type: string
@@ -1997,9 +2050,13 @@ paths:
                       fees:
                         buyer: 1050
                         buyer_client: 0
+                        buyer_service: 1050
+                        extra_processing: 0
                         international_payment: 316
+                        postage_processing: 0
                         seller: 0
                         seller_client: 0
+                        seller_service: 0
                     seller:
                       id: 1-22ad0309-d966-440c-8296-9989ff65eebf
                       is_guest: true
@@ -2295,6 +2352,29 @@ components:
         - code
         - name
       type: object
+    v2_transactions.Complaint:
+      description: >
+        A complaint submitted by the buyer. On a transaction,
+        `delivery_complaint`
+
+        holds an `item_not_received` complaint that was submitted before
+        handover
+
+        or delivery was confirmed, while `complaint` holds any other complaint,
+
+        regardless of when it was submitted.
+      properties:
+        accepted:
+          format: date-time
+          type: string
+        category:
+          $ref: '#/components/schemas/v2_transactions.ComplaintCategory'
+        description:
+          type: string
+      required:
+        - description
+        - category
+      type: object
     v2_transactions.ComplaintCategory:
       enum:
         - item_not_received
@@ -2335,6 +2415,9 @@ components:
             delivered:
               format: date-time
               type: string
+            delivery_complaint_submitted:
+              format: date-time
+              type: string
             funds_released:
               format: date-time
               type: string
@@ -2342,8 +2425,11 @@ components:
               format: date-time
               type: string
             order_issue_submitted:
+              description: |
+                Deprecated. Use `delivery_complaint_submitted` instead.
               format: date-time
               type: string
+              deprecated: true
             paid:
               format: date-time
               type: string
@@ -2460,18 +2546,67 @@ components:
         fees:
           properties:
             buyer:
+              description: |
+                Total portion of the fees paid by the buyer.
+                This is the sum of `buyer_service` + `buyer_client`, plus
+                `extra_processing` and `postage_processing` unless the client is
+                configured to cover those processing fees.
               format: int64
               type: integer
             buyer_client:
+              description: >
+                Portion of the fees paid by the buyer, collected as commission
+                for the client.
+              format: int64
+              type: integer
+            buyer_service:
+              description: >
+                Portion of the fees paid by the buyer, collected as the Trustap
+                fee.
+              format: int64
+              type: integer
+            extra_processing:
+              description: |
+                Fee collected to cover the processing costs associated with
+                `amount_extra` and `buyer_client`.
+                Whether this fee is paid by the buyer or covered by the client
+                is configurable in the Trustap Dashboard. It is included in
+                `buyer` only when it is paid by the buyer.
               format: int64
               type: integer
             international_payment:
+              description: >
+                Additional fee charged to the seller when the buyer's payment
+                method originates from a different economic region than the
+                seller.
+              format: int64
+              type: integer
+            postage_processing:
+              description: |
+                Fee collected to cover the processing costs associated with
+                `amount_postage`. Only present if `amount_postage` is provided.
+                Whether this fee is paid by the buyer or covered by the client
+                is configurable in the Trustap Dashboard. It is included in
+                `buyer` only when it is paid by the buyer.
               format: int64
               type: integer
             seller:
+              description: |
+                Total portion of the fees deducted from the seller's payout.
+                This is the sum of `seller_service` + `seller_client`.
+                `international_payment` is not included in this total.
               format: int64
               type: integer
             seller_client:
+              description: >
+                Portion of the fees deducted from the seller's payout, collected
+                as commission for the client.
+              format: int64
+              type: integer
+            seller_service:
+              description: >
+                Portion of the fees paid by the seller, collected as the Trustap
+                fee.
               format: int64
               type: integer
           required:
@@ -2479,6 +2614,9 @@ components:
             - seller
             - buyer_client
             - seller_client
+            - seller_service
+            - buyer_service
+            - extra_processing
           type: object
         postage_bearer:
           description: |
@@ -2644,11 +2782,14 @@ components:
           amount_extra: 0
           currency: eur
           fees:
-            buyer: 110
+            buyer: 111
             buyer_client: 10
+            buyer_service: 100
+            extra_processing: 1
             international_payment: 20
-            seller: 0
+            seller: 5
             seller_client: 5
+            seller_service: 0
         review:
           approved: true
           outcome_reason: Not fraudulent.
@@ -2669,18 +2810,7 @@ components:
         client_id:
           type: string
         complaint:
-          properties:
-            accepted:
-              format: date-time
-              type: string
-            category:
-              $ref: '#/components/schemas/v2_transactions.ComplaintCategory'
-            description:
-              type: string
-          required:
-            - description
-            - category
-          type: object
+          $ref: '#/components/schemas/v2_transactions.Complaint'
         contains_shipping:
           type: boolean
         deadlines:
@@ -2694,6 +2824,8 @@ components:
               type: string
               nullable: true
           type: object
+        delivery_complaint:
+          $ref: '#/components/schemas/v2_transactions.Complaint'
         description:
           type: string
         events:
@@ -2739,6 +2871,8 @@ components:
             transactions.
           type: object
         order_issue:
+          description: |
+            Deprecated. Use `delivery_complaint` instead.
           properties:
             category:
               $ref: '#/components/schemas/v2_transactions.OrderIssueCategory'
@@ -2748,6 +2882,7 @@ components:
             - description
             - category
           type: object
+          deprecated: true
         payment_link:
           description: |
             URL to the actions page where the buyer can pay the deposit.
