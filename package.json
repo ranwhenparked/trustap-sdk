@@ -1,6 +1,6 @@
 {
   "name": "@ranwhenparked/trustap-sdk",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "description": "Type-safe Trustap API v2 SDK with webhook validation",
   "type": "module",
   "main": "./dist/index.js",

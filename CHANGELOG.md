@@ -2,6 +2,23 @@
 
 All notable changes to this package are documented here.
 
+## [6.0.0](https://github.com/ranwhenparked/trustap-sdk/releases/tag/v6.0.0) - 2026-12-08
+
+### Breaking changes
+
+- Removed the broken `./mod.ts` subpath export and `mod.ts` file from the published npm package; Deno npm imports continue to use `@ranwhenparked/trustap-sdk`.
+- `createApiKeyAuthHeader`, `createBearerAuthHeader`, `createTrustapClient`, and `createTrustapPathClient` now throw immediately when given empty, whitespace-containing, or colon-containing API keys or OAuth access tokens.
+
+### Added
+
+- Added `delivery_complaint`, complaint `category` and `accepted`, and tracking `carrier` fields to webhook `target_preview` schemas, plus the v5 `Pricing.fees` breakdown fields (`buyer_service`, `extra_processing`, `postage_processing`, and `seller_service`).
+- `createWebhookHandlers` now returns a directly callable `TrustapWebhookDispatcher` function alongside the typed handler map properties.
+
+### Fixed
+
+- Fixed `TrustapWebhookEventFor` erasing event properties to `unknown` when narrowing `z.looseObject` webhook schemas.
+- Switched nested webhook preview schemas to `z.looseObject` so additive API fields are preserved rather than stripped, and added bidirectional compile-time enum sync checks.
+
 ## [5.0.0](https://github.com/ranwhenparked/trustap-sdk/releases/tag/v5.0.0) - 2026-12-08
 
 ### Breaking changes
