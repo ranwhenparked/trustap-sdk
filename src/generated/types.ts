@@ -341,9 +341,15 @@ export interface paths {
         put?: never;
         /**
          * Submit a complaint for this transaction
-         * @description A complaint is submitted for problems with transactions after the order
-         *     has been shipped or handover has been confirmed. Before that an order
-         *     issue should be submitted instead.
+         * @description A complaint can be submitted by the buyer at any point after the payment
+         *     has been accepted and before the complaint period ends.
+         *     An `item_not_received` complaint submitted before handover or delivery
+         *     has been confirmed is recorded as the `delivery_complaint` of the
+         *     transaction. All other complaints are recorded as the `complaint` of
+         *     the transaction.
+         *     Note that submitting an `item_not_as_described` complaint implies that
+         *     the buyer has received the item, so handover or delivery is confirmed
+         *     as part of the complaint if it hasn't been already.
          */
         post: operations["v2_transactions.submitComplaintForTransaction"];
         delete?: never;
@@ -363,9 +369,9 @@ export interface paths {
         put?: never;
         /**
          * Submit an order issue for this transaction
-         * @description An order issue is submitted for problems with transactions after payment
-         *     confirmation and before the order has been shipped or handover has been
-         *     confirmed. After that a complaint should be submitted instead.
+         * @deprecated
+         * @description This endpoint is deprecated.
+         *     Use `POST /transactions/{transaction_id}/submit_complaint` instead.
          */
         post: operations["v2_transactions.submitOrderIssueForTransaction"];
         delete?: never;
@@ -477,6 +483,18 @@ export interface components {
             name: string;
         };
         /**
+         * @description A complaint submitted by the buyer. On a transaction, `delivery_complaint`
+         *     holds an `item_not_received` complaint that was submitted before handover
+         *     or delivery was confirmed, while `complaint` holds any other complaint,
+         *     regardless of when it was submitted.
+         */
+        "v2_transactions.Complaint": {
+            /** Format: date-time */
+            accepted?: string;
+            category: components["schemas"]["v2_transactions.ComplaintCategory"];
+            description: string;
+        };
+        /**
          * @example other
          * @enum {string}
          */
@@ -506,10 +524,16 @@ export interface components {
                 /** Format: date-time */
                 delivered?: string;
                 /** Format: date-time */
+                delivery_complaint_submitted?: string;
+                /** Format: date-time */
                 funds_released?: string;
                 /** Format: date-time */
                 joined?: string;
-                /** Format: date-time */
+                /**
+                 * Format: date-time
+                 * @deprecated
+                 * @description Deprecated. Use `delivery_complaint_submitted` instead.
+                 */
                 order_issue_submitted?: string;
                 /** Format: date-time */
                 paid?: string;
@@ -588,16 +612,64 @@ export interface components {
              */
             currency: string;
             fees: {
-                /** Format: int64 */
+                /**
+                 * Format: int64
+                 * @description Total portion of the fees paid by the buyer.
+                 *     This is the sum of `buyer_service` + `buyer_client`, plus
+                 *     `extra_processing` and `postage_processing` unless the client is
+                 *     configured to cover those processing fees.
+                 */
                 buyer: number;
-                /** Format: int64 */
+                /**
+                 * Format: int64
+                 * @description Portion of the fees paid by the buyer, collected as commission for the client.
+                 */
                 buyer_client: number;
-                /** Format: int64 */
+                /**
+                 * Format: int64
+                 * @description Portion of the fees paid by the buyer, collected as the Trustap fee.
+                 */
+                buyer_service: number;
+                /**
+                 * Format: int64
+                 * @description Fee collected to cover the processing costs associated with
+                 *     `amount_extra` and `buyer_client`.
+                 *     Whether this fee is paid by the buyer or covered by the client
+                 *     is configurable in the Trustap Dashboard. It is included in
+                 *     `buyer` only when it is paid by the buyer.
+                 */
+                extra_processing: number;
+                /**
+                 * Format: int64
+                 * @description Additional fee charged to the seller when the buyer's payment method originates from a different economic region than the seller.
+                 */
                 international_payment?: number;
-                /** Format: int64 */
+                /**
+                 * Format: int64
+                 * @description Fee collected to cover the processing costs associated with
+                 *     `amount_postage`. Only present if `amount_postage` is provided.
+                 *     Whether this fee is paid by the buyer or covered by the client
+                 *     is configurable in the Trustap Dashboard. It is included in
+                 *     `buyer` only when it is paid by the buyer.
+                 */
+                postage_processing?: number;
+                /**
+                 * Format: int64
+                 * @description Total portion of the fees deducted from the seller's payout.
+                 *     This is the sum of `seller_service` + `seller_client`.
+                 *     `international_payment` is not included in this total.
+                 */
                 seller: number;
-                /** Format: int64 */
+                /**
+                 * Format: int64
+                 * @description Portion of the fees deducted from the seller's payout, collected as commission for the client.
+                 */
                 seller_client: number;
+                /**
+                 * Format: int64
+                 * @description Portion of the fees paid by the seller, collected as the Trustap fee.
+                 */
+                seller_service: number;
             };
             /**
              * @description Indicates who is responsible for paying the postage amount.
@@ -684,11 +756,14 @@ export interface components {
          *         "amount_extra": 0,
          *         "currency": "eur",
          *         "fees": {
-         *           "buyer": 110,
+         *           "buyer": 111,
          *           "buyer_client": 10,
+         *           "buyer_service": 100,
+         *           "extra_processing": 1,
          *           "international_payment": 20,
-         *           "seller": 0,
-         *           "seller_client": 5
+         *           "seller": 5,
+         *           "seller_client": 5,
+         *           "seller_service": 0
          *         }
          *       },
          *       "review": {
@@ -708,12 +783,7 @@ export interface components {
                 description: string;
             };
             client_id: string;
-            complaint?: {
-                /** Format: date-time */
-                accepted?: string;
-                category: components["schemas"]["v2_transactions.ComplaintCategory"];
-                description: string;
-            };
+            complaint?: components["schemas"]["v2_transactions.Complaint"];
             contains_shipping?: boolean;
             /**
              * @description This property contains all possible actions that have associated
@@ -724,6 +794,7 @@ export interface components {
                 /** Format: date-time */
                 complaints?: string | null;
             };
+            delivery_complaint?: components["schemas"]["v2_transactions.Complaint"];
             description: string;
             events: components["schemas"]["v2_transactions.Events"];
             funds_release?: {
@@ -744,6 +815,10 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+            /**
+             * @deprecated
+             * @description Deprecated. Use `delivery_complaint` instead.
+             */
             order_issue?: {
                 category: components["schemas"]["v2_transactions.OrderIssueCategory"];
                 description: string;
@@ -1557,6 +1632,7 @@ export interface operations {
              *
              *     `code` can be one of the following:
              *
+             *
              *       * `duplicate_ref_id`: More than one item in the request has the same `ref_id`.
              *       * `items_already_added`: Items have already been added to this transaction.
              *       * `already_cancelled`: The transaction was cancelled before it was paid.
@@ -1602,6 +1678,7 @@ export interface operations {
              * @description Conflict
              *
              *     `code` can be one of the following:
+             *
              *
              *       * `item_description_mismatch`: An item with `ref_id` already exists with a different description.
              *       * `item_tax_code_mismatch`: An item with `ref_id` already exists with a different tax_code.
@@ -1700,7 +1777,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "remainder_required" | "already_complained" | "funds_already_released" | "complaint_period_expired" | "handover_or_delivery_required";
+                        code: "remainder_required" | "already_complained" | "funds_already_released" | "complaint_period_expired";
                         message: string;
                     };
                 };
@@ -1745,7 +1822,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "remainder_required" | "payment_not_accepted" | "handover_already_confirmed" | "item_already_delivered" | "order_issue_already_submitted";
+                        code: "remainder_required" | "payment_not_accepted" | "handover_already_confirmed" | "item_already_delivered" | "already_complained";
                         message: string;
                     };
                 };
