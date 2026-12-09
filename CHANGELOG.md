@@ -2,6 +2,27 @@
 
 All notable changes to this package are documented here.
 
+## [5.0.0](https://github.com/ranwhenparked/trustap-sdk/releases/tag/v5.0.0) - 2026-12-08
+
+### Breaking changes
+
+- Removed the `handover_or_delivery_required` error code from `POST /v2/transactions/{transaction_id}/submit_complaint` responses.
+- Replaced the `order_issue_already_submitted` error code with `already_complained` on `POST /v2/transactions/{transaction_id}/submit_order_issue` responses.
+- Added required `buyer_service`, `extra_processing`, and `seller_service` fields to `Pricing.fees`.
+
+### Added
+
+- Added the `Complaint` schema and `delivery_complaint` field on `Transaction`, plus `delivery_complaint_submitted` on `Events.by_key`.
+- Added optional `postage_processing` to `Pricing.fees` alongside the new required fee breakdown fields.
+
+### Changed
+
+- `POST /v2/transactions/{transaction_id}/submit_complaint` now accepts complaints any time after payment acceptance, recording pre-delivery `item_not_received` complaints as `delivery_complaint` and confirming handover/delivery automatically for `item_not_as_described` complaints.
+
+### Deprecated
+
+- Deprecated `POST /v2/transactions/{transaction_id}/submit_order_issue`, `Transaction.order_issue`, and `Events.by_key.order_issue_submitted` in favor of `submit_complaint`, `delivery_complaint`, and `delivery_complaint_submitted`.
+
 ## [4.0.0](https://github.com/ranwhenparked/trustap-sdk/releases/tag/v4.0.0) - 2026-10-20
 
 ### Breaking changes
