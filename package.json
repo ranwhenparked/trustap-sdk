@@ -18,12 +18,10 @@
     "./types": {
       "types": "./dist/generated/types.d.ts",
       "import": "./dist/generated/types.js"
-    },
-    "./mod.ts": "./mod.ts"
+    }
   },
   "files": [
-    "dist",
-    "mod.ts"
+    "dist"
   ],
   "scripts": {
     "generate": "openapi-typescript spec/openapi.yaml -o src/generated/types.ts",
