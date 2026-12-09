@@ -48,7 +48,7 @@ jobs:
           mv spec/openapi-latest.yaml spec/openapi.yaml
           npm ci
           npm run generate
-          npm run build
+          npm test
 
       - name: Generate PR body
         if: steps.diff.outputs.changed == 'true'
@@ -69,8 +69,10 @@ jobs:
           if [ -n "$OPENAI_API_KEY" ]; then
             model="${OPENAI_MODEL:-gpt-4.1-mini}"
             current_version="$(node -p "require('./package.json').version")"
-            spec_diff="$(git diff -- spec/openapi.yaml | head -8000 || true)"
-            type_diff="$(git diff -- src/generated/types.ts | head -8000 || true)"
+            spec_diff_file="$(mktemp)"
+            type_diff_file="$(mktemp)"
+            git diff -- spec/openapi.yaml | head -8000 > "$spec_diff_file" || true
+            git diff -- src/generated/types.ts | head -8000 > "$type_diff_file" || true
             prompt="$(cat <<'EOF'
           Review this OpenAPI spec update for a TypeScript SDK PR.
 
@@ -90,12 +92,12 @@ jobs:
             response="$(curl -fsS https://api.openai.com/v1/responses \
               -H "Authorization: Bearer $OPENAI_API_KEY" \
               -H "Content-Type: application/json" \
-              -d "$(jq -n \
+              --data-binary @- < <(jq -n \
                 --arg model "$model" \
                 --arg prompt "$prompt" \
                 --arg current_version "$current_version" \
-                --arg spec_diff "$spec_diff" \
-                --arg type_diff "$type_diff" \
+                --rawfile spec_diff "$spec_diff_file" \
+                --rawfile type_diff "$type_diff_file" \
                 '{
                   model: $model,
                   max_output_tokens: 1200,
@@ -120,7 +122,8 @@ jobs:
                     role: "user",
                     content: ($prompt + "\n\nCurrent package version: " + $current_version + "\n\n## OpenAPI diff\n```diff\n" + $spec_diff + "\n```\n\n## Generated TypeScript diff\n```diff\n" + $type_diff + "\n```")
                   }]
-                }')" || true)"
+                }') || true)"
+            rm -f "$spec_diff_file" "$type_diff_file"
 
             result="$(echo "$response" | jq -r '
               if (.output_text? // "") != "" then .output_text
@@ -134,10 +137,11 @@ jobs:
 
           [ -n "$body" ] || body="$fallback"
 
+          eof="EOF_$(openssl rand -hex 16)"
           {
-            echo "body<<EOF_PR_BODY"
+            echo "body<<$eof"
             echo "$body"
-            echo "EOF_PR_BODY"
+            echo "$eof"
             echo "bump=$bump"
           } >> "$GITHUB_OUTPUT"
 
