@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  createApiKeyAuthHeader,
+  createBearerAuthHeader,
   createTrustapClient,
   createTrustapPathClient,
 } from "../dist/index.js";
@@ -61,4 +63,36 @@ test("path-based client includes JSON content type", async () => {
   });
 
   assert.equal(request.headers.get("content-type"), "application/json");
+});
+
+const oauth = { type: "oauth", accessToken: "token-123" };
+const accept = "/v2/transactions/{transaction_id}/accept_payment";
+const params = { params: { path: { transaction_id: "tx_1" } } };
+
+test("OAuth bearer auth on client and path client", async () => {
+  const seen = [];
+  const fetch = async (input) => {
+    seen.push(input.headers.get("authorization"));
+    return Response.json({});
+  };
+  await createTrustapClient({ auth: oauth, fetch }).POST(accept, params);
+  await createTrustapPathClient({ auth: oauth, fetch })[accept].POST(params);
+  assert.deepEqual(seen, ["Bearer token-123", "Bearer token-123"]);
+  assert.equal(createBearerAuthHeader("token-123"), "Bearer token-123");
+});
+
+test("invalid credentials throw", () => {
+  for (const bad of [undefined, "", "  ", "secret\n"]) {
+    assert.throws(() => createApiKeyAuthHeader(bad), /Invalid Trustap API key/);
+    assert.throws(() => createBearerAuthHeader(bad), /Invalid Trustap OAuth access token/);
+    assert.throws(
+      () => createTrustapClient({ auth: { type: "apiKey", apiKey: bad } }),
+      /Invalid Trustap API key/,
+    );
+  }
+  assert.throws(() => createApiKeyAuthHeader("a:b"), /Invalid Trustap API key/);
+  assert.throws(
+    () => createTrustapClient({ auth: { type: "apiKey", apiKey: "a:b" } }),
+    /Invalid Trustap API key/,
+  );
 });
