@@ -1,9 +1,7 @@
 import { z } from "zod/v4";
 import type { components } from "../generated/types.ts";
 
-export const trustapTransactionStatusSchema: z.ZodType<
-  components["schemas"]["v2_transactions.Status"]
-> = z.enum([
+export const trustapTransactionStatusSchema = z.enum([
   "created",
   "joined",
   "rejected",
@@ -21,15 +19,22 @@ export const trustapTransactionStatusSchema: z.ZodType<
   "claimed_by_seller",
 ]);
 
-const transactionUserSchema = z.object({
+type StatusApi = components["schemas"]["v2_transactions.Status"];
+type StatusZod = z.infer<typeof trustapTransactionStatusSchema>;
+// Compile-time sync: both must be never.
+type _StatusSync = [Exclude<StatusApi, StatusZod>, Exclude<StatusZod, StatusApi>];
+const _statusSync: _StatusSync extends [never, never] ? true : false = true;
+void _statusSync;
+
+const transactionUserSchema = z.looseObject({
   id: z.string(),
   is_guest: z.boolean(),
 });
 
-const transactionEventsSchema = z.object({
+const transactionEventsSchema = z.looseObject({
   by_key: z.looseObject({ created: z.string() }),
   by_time: z.array(
-    z.object({
+    z.looseObject({
       at: z.string(),
       by: z.string().optional(),
       code: z.string(),
@@ -37,17 +42,21 @@ const transactionEventsSchema = z.object({
   ),
 });
 
-const transactionPricingSchema = z.object({
+const transactionPricingSchema = z.looseObject({
   amount: z.number().int(),
   amount_extra: z.number().int(),
   amount_postage: z.number().int().optional(),
   currency: z.string(),
-  fees: z.object({
+  fees: z.looseObject({
     buyer: z.number().int(),
     buyer_client: z.number().int(),
     international_payment: z.number().int().optional(),
     seller: z.number().int(),
     seller_client: z.number().int(),
+    buyer_service: z.number().int().optional(),
+    extra_processing: z.number().int().optional(),
+    postage_processing: z.number().int().optional(),
+    seller_service: z.number().int().optional(),
   }),
   postage_bearer: z.enum(["buyer", "seller", "client"]).optional(),
 });
@@ -56,7 +65,7 @@ const transactionPricingSchema = z.object({
 export const trustapTransactionPreviewSchema = z.looseObject({
   buyer: transactionUserSchema.optional(),
   client_id: z.string(),
-  deadlines: z.object({ complaints: z.string().nullable().optional() }),
+  deadlines: z.looseObject({ complaints: z.string().nullable().optional() }),
   description: z.string(),
   events: transactionEventsSchema,
   id: z.string().startsWith("tx_"),
@@ -65,14 +74,39 @@ export const trustapTransactionPreviewSchema = z.looseObject({
   status: trustapTransactionStatusSchema,
 });
 
+const complaintCategories = [
+  "item_not_received",
+  "item_not_as_described",
+  "other",
+] as const;
+type ComplaintCategoryApi =
+  components["schemas"]["v2_transactions.ComplaintCategory"];
+type _ComplaintSync = [
+  Exclude<ComplaintCategoryApi, (typeof complaintCategories)[number]>,
+  Exclude<(typeof complaintCategories)[number], ComplaintCategoryApi>,
+];
+const _complaintSync: _ComplaintSync extends [never, never] ? true : false =
+  true;
+void _complaintSync;
+
+const complaintPreviewSchema = z.looseObject({
+  accepted: z.string().optional(),
+  category: z.enum(complaintCategories).optional(),
+  description: z.string(),
+});
+
 export const trustapComplainedTransactionPreviewSchema =
   trustapTransactionPreviewSchema.extend({
-    complaint: z.looseObject({ description: z.string() }).optional(),
+    complaint: complaintPreviewSchema.optional(),
+    delivery_complaint: complaintPreviewSchema.optional(),
   });
 
 export const trustapTrackedTransactionPreviewSchema =
   trustapTransactionPreviewSchema.extend({
-    tracking: z.looseObject({ tracking_code: z.string() }).optional(),
+    tracking: z.looseObject({
+        carrier: z.string().optional(),
+        tracking_code: z.string(),
+      }).optional(),
   });
 
 const genericTrustapWebhookEventCodes = [
@@ -127,7 +161,7 @@ export type TrustapWebhookEventFor<TCode extends TrustapWebhookEventCode> =
   TrustapWebhookEvent extends infer TEvent
     ? TEvent extends { code: TrustapWebhookEventCode }
       ? TCode extends TEvent["code"]
-        ? Omit<TEvent, "code"> & { code: TCode }
+        ? TEvent & { code: TCode }
         : never
       : never
     : never;
@@ -140,10 +174,20 @@ export type TrustapWebhookHandlers = {
   [TCode in TrustapWebhookEventCode]: WebhookEventHandler<TCode>;
 };
 
+export type TrustapWebhookDispatcher = TrustapWebhookHandlers &
+  ((event: TrustapWebhookEvent) => Promise<void> | void);
+
 export function createWebhookHandlers(
   handlers: TrustapWebhookHandlers,
-): TrustapWebhookHandlers {
-  return handlers;
+): TrustapWebhookDispatcher {
+  return Object.assign((event: TrustapWebhookEvent) => {
+    if (!Object.hasOwn(handlers, event.code)) {
+      throw new Error(`Unhandled webhook event code: ${event.code}`);
+    }
+    return (
+      handlers[event.code] as (e: TrustapWebhookEvent) => Promise<void> | void
+    )(event);
+  }, handlers);
 }
 
 export function assertNever(value: never): never {
